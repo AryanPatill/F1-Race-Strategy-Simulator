@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Race Strategy Simulator</title>
+    <link rel="stylesheet" href="styles-enhanced.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Additional inline styles for icons and logos */
+        .option-with-icon {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .flag-icon, .team-icon, .tire-icon, .weather-icon {
+            width: 20px;
+            height: 15px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+        
+        .tire-icon {
+            border-radius: 50%;
+            border: 1px solid #fff;
+        }
+        
+        /* Team Colors */
+        .team-mclaren { background: linear-gradient(45deg, #ff8000, #ff6600); }
+        .team-mercedes { background: linear-gradient(45deg, #00d2be, #c0c0c0); }
+        .team-ferrari { background: linear-gradient(45deg, #dc143c, #ff0000); }
+        .team-redbull { background: linear-gradient(45deg, #0600ef, #1e3a8a); }
+        .team-williams { background: linear-gradient(45deg, #005aff, #0066cc); }
+        .team-racingbulls { background: linear-gradient(45deg, #6692ff, #4169e1); }
+        .team-astonmartin { background: linear-gradient(45deg, #006f62, #00a88f); }
+        .team-sauber { background: linear-gradient(45deg, #52e252, #22c55e); }
+        .team-haas { background: linear-gradient(45deg, #dc143c, #ffffff); }
+        .team-alpine { background: linear-gradient(45deg, #0090ff, #0066cc); }
+        
+        /* Country Flags */
+        .flag-netherlands { background: linear-gradient(to bottom, #ae1c28 33%, #ffffff 33%, #ffffff 67%, #21468b 67%); }
+        .flag-uk { background: linear-gradient(45deg, #012169 25%, #ffffff 25%, #ffffff 75%, #c8102e 75%); }
+        .flag-monaco { background: linear-gradient(to bottom, #ce1126 50%, #ffffff 50%); }
+        .flag-spain { background: linear-gradient(to bottom, #c60b1e 25%, #ffc400 25%, #ffc400 75%, #c60b1e 75%); }
+        .flag-japan { background: radial-gradient(circle at center, #bc002d 30%, #ffffff 30%); }
+        .flag-australia { background: linear-gradient(135deg, #012169 25%, #ffffff 25%, #ffffff 50%, #e4002b 50%); }
+        .flag-canada { background: linear-gradient(to right, #ff0000 25%, #ffffff 25%, #ffffff 75%, #ff0000 75%); position: relative; }
+        .flag-canada::after { content: "🍁"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 8px; }
+        .flag-france { background: linear-gradient(to right, #0055a4 33%, #ffffff 33%, #ffffff 67%, #ef4135 67%); }
+        .flag-germany { background: linear-gradient(to bottom, #000000 33%, #dd0000 33%, #dd0000 67%, #ffce00 67%); }
+        .flag-finland { background: linear-gradient(to right, #ffffff 38%, #003580 38%, #003580 62%, #ffffff 62%); }
+        .flag-denmark { background: linear-gradient(to right, #c60c30 25%, #ffffff 25%, #ffffff 38%, #c60c30 38%); }
+        .flag-mexico { background: linear-gradient(to right, #006847 33%, #ffffff 33%, #ffffff 67%, #ce1126 67%); }
+        .flag-brazil { background: #009c3b; position: relative; }
+        .flag-brazil::after { content: "◆"; color: #fedd00; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+        .flag-usa { background: linear-gradient(to bottom, #b22234 46%, #ffffff 46%, #ffffff 54%, #b22234 54%); }
+        .flag-thailand { background: linear-gradient(to bottom, #ed1c24 16.67%, #ffffff 16.67%, #ffffff 33.33%, #241d4f 33.33%, #241d4f 66.67%, #ffffff 66.67%, #ffffff 83.33%, #ed1c24 83.33%); }
+        .flag-italy { background: linear-gradient(to right, #009246 33%, #ffffff 33%, #ffffff 67%, #ce2b37 67%); }
+        .flag-argentina { background: linear-gradient(to bottom, #74acdf 33%, #ffffff 33%, #ffffff 67%, #74acdf 67%); }
+        .flag-new-zealand { background: linear-gradient(45deg, #012169, #ffffff, #cc142b); }
+        
+        /* Tire Compound Colors */
+        .tire-soft { background: #ff0000; }
+        .tire-medium { background: #ffff00; }
+        .tire-hard { background: linear-gradient(45deg, #ffffff, #e5e5e5); }
+        .tire-intermediate { background: #00ff00; }
+        .tire-wet { background: #0066ff; }
+        
+        /* Weather Icons with Text */
+        .weather-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .weather-dry::before { content: "☀️"; }
+        .weather-light-rain::before { content: "🌦️"; }
+        .weather-heavy-rain::before { content: "🌧️"; }
+        .weather-mixed::before { content: "⛅"; }
+        
+        /* Pit Stop Analysis Styles */
+        .pit-stop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 5px;
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .pit-stop-item.user-pit {
+            background: rgba(220, 20, 60, 0.2);
+            border-left: 3px solid #dc143c;
+        }
+        
+        .pit-stop-item.competitor-pit {
+            background: rgba(59, 130, 246, 0.2);
+            border-left: 3px solid #3b82f6;
+        }
+        
+        .pit-lap {
+            font-weight: 700;
+            color: #ffffff;
+        }
+        
+        .pit-duration {
+            color: #00ff87;
+            font-weight: 600;
+        }
+        
+        .pit-driver {
+            color: #cccccc;
+        }
+        
+        /* User Pit Stop Event Highlighting */
+        .event-item.user-pit-stop {
+            background: rgba(220, 20, 60, 0.3);
+            border-left: 4px solid #dc143c;
+            animation: pitStopGlow 2s infinite;
+        }
+        
+        @keyframes pitStopGlow {
+            0%, 100% { box-shadow: 0 0 10px rgba(220, 20, 60, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(220, 20, 60, 0.6); }
+        }
+        
+        /* Scrollbar Visibility Enhancement */
+        ::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(45deg, #dc143c, #3b82f6);
+            border-radius: 6px;
+            border: 2px solid rgba(0, 0, 0, 0.3);
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(45deg, #ff1744, #4f46e5);
+        }
+        
+        ::-webkit-scrollbar-corner {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Firefox Scrollbar */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #dc143c rgba(0, 0, 0, 0.3);
+        }
+        
+        /* About Section Styles */
+        .about-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .about-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .about-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #dc143c, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+        
+        .about-content {
+            background: linear-gradient(145deg, 
+                rgba(0, 0, 0, 0.95) 0%, 
+                rgba(26, 5, 5, 0.9) 50%, 
+                rgba(0, 0, 0, 0.95) 100%);
+            border: 2px solid rgba(220, 20, 60, 0.4);
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 
+                0 12px 40px rgba(0, 0, 0, 0.7),
+                inset 0 2px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .about-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, 
+                rgba(220, 20, 60, 0.1) 0%, 
+                rgba(59, 130, 246, 0.05) 25%,
+                rgba(139, 92, 246, 0.05) 50%,
+                rgba(59, 130, 246, 0.05) 75%,
+                rgba(220, 20, 60, 0.1) 100%);
+            opacity: 0.5;
+            pointer-events: none;
+            animation: aboutGlow 4s infinite;
+        }
+        
+        @keyframes aboutGlow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+        }
+        
+        .profile-section {
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .profile-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+        }
+        
+        .profile-title {
+            font-size: 1.2rem;
+            color: #dc143c;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .profile-institution {
+            font-size: 1.1rem;
+            color: #3b82f6;
+            font-weight: 500;
+            margin-bottom: 2rem;
+        }
+        
+        .profile-description {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.9);
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+        
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .social-link {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            background: linear-gradient(145deg, rgba(0, 0, 0, 0.8), rgba(26, 5, 5, 0.6));
+            border: 2px solid rgba(220, 20, 60, 0.4);
+            border-radius: 10px;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .social-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(220, 20, 60, 0.2), rgba(59, 130, 246, 0.2));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .social-link:hover::before {
+            opacity: 1;
+        }
+        
+        .social-link:hover {
+            transform: translateY(-3px);
+            border-color: #dc143c;
+            box-shadow: 0 8px 25px rgba(220, 20, 60, 0.4);
+        }
+        
+        .social-icon {
+            font-size: 1.2rem;
+        }
+        
+        .project-highlight {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 10px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .project-highlight h4 {
+            color: #3b82f6;
+            margin-bottom: 1rem;
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .project-highlight p {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="title-main">F1 Race Strategy</span>
+                    <span class="title-sub">Simulator</span>
+                </h1>
+                <div class="header-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" id="currentLap">0</span>
+                        <span class="stat-label">Current Lap</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="currentPosition">-</span>
+                        <span class="stat-label">Position</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="currentSpeed">0</span>
+                        <span class="stat-label">Speed (km/h)</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="setup">Race Setup</button>
+            <button class="tab-btn" data-tab="simulation">Live Race</button>
+            <button class="tab-btn" data-tab="telemetry">Telemetry</button>
+            <button class="tab-btn" data-tab="results">Race Results</button>
+            <button class="tab-btn" data-tab="analytics">Analytics</button>
+            <button class="tab-btn" data-tab="about">About Me</button>
+        </nav>
+
+        <!-- Tab Content -->
+        <main class="tab-content">
+            <!-- Setup Tab -->
+            <div id="setup" class="tab-panel active">
+                <div class="setup-grid">
+                    <!-- Personal Setup -->
+                    <section class="setup-card">
+                        <h2>Personal Setup</h2>
+                        <div class="form-group">
+                            <label for="driverSelect">Choose Your Driver:</label>
+                            <select id="driverSelect" class="select-input">
+                                <option value="">Select Driver...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="teamSelect">Choose Your Team:</label>
+                            <select id="teamSelect" class="select-input">
+                                <option value="">Select Team...</option>
+                            </select>
+                        </div>
+                    </section>
+
+                    <!-- Track Setup -->
+                    <section class="setup-card">
+                        <h2>Track Selection</h2>
+                        <div class="form-group">
+                            <label for="trackSelect">Circuit:</label>
+                            <select id="trackSelect" class="select-input">
+                                <option value="">Select Circuit...</option>
+                            </select>
+                        </div>
+                        <div class="track-info" id="trackInfo">
+                            <div class="info-item">
+                                <span class="info-label">Length:</span>
+                                <span class="info-value" id="trackLength">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Laps:</span>
+                                <span class="info-value" id="trackLaps">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Turns:</span>
+                                <span class="info-value" id="trackTurns">-</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Race Conditions -->
+                    <section class="setup-card">
+                        <h2>Race Conditions</h2>
+                        <div class="form-group">
+                            <label for="weatherSelect">Weather:</label>
+                            <select id="weatherSelect" class="select-input">
+                                <option value="dry" data-icon="☀️">☀️ Dry</option>
+                                <option value="light_rain" data-icon="🌦️">🌦️ Light Rain</option>
+                                <option value="heavy_rain" data-icon="🌧️">🌧️ Heavy Rain</option>
+                                <option value="mixed" data-icon="⛅">⛅ Mixed Conditions</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="trackTemp">Track Temperature: <span id="trackTempValue">25°C</span></label>
+                            <input type="range" id="trackTemp" min="15" max="50" value="25" class="slider">
+                        </div>
+                        <div class="form-group">
+                            <label for="startingTire">Starting Tire:</label>
+                            <select id="startingTire" class="select-input">
+                                <option value="soft">🔴 Soft (Red)</option>
+                                <option value="medium">🟡 Medium (Yellow)</option>
+                                <option value="hard">⚪ Hard (White)</option>
+                                <option value="intermediate">🟢 Intermediate (Green)</option>
+                                <option value="wet">🔵 Wet (Blue)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="gridPosition">Grid Position: <span id="gridPositionValue">1</span></label>
+                            <input type="range" id="gridPosition" min="1" max="20" value="1" class="slider">
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Strategy Selection - Now spans full width -->
+                <section class="strategy-section">
+                    <h2>Strategy Selection</h2>
+                    <div class="strategy-grid" id="strategyGrid">
+                        <!-- Strategies will be populated here -->
+                    </div>
+                </section>
+
+                <!-- Start Simulation Button -->
+                <div class="simulation-controls">
+                    <button id="startSimulation" class="start-btn">
+                        <span class="btn-text">START SIMULATION</span>
+                        <div class="btn-glow"></div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Simulation Tab -->
+            <div id="simulation" class="tab-panel">
+                <div class="simulation-layout">
+                    <!-- Race Progress -->
+                    <section class="race-progress">
+                        <h2>Race Progress</h2>
+                        <div class="progress-info">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="raceProgress"></div>
+                                <span class="progress-text" id="progressText">Race Not Started</span>
+                            </div>
+                        </div>
+                        <div class="race-stats">
+                            <div class="stat-box">
+                                <span class="stat-number" id="currentLapSim">0</span>
+                                <span class="stat-desc">Current Lap</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-number" id="positionSim">-</span>
+                                <span class="stat-desc">Position</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-number" id="gapAheadSim">-</span>
+                                <span class="stat-desc">Gap Ahead</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-number" id="tireAgeSim">0</span>
+                                <span class="stat-desc">Tire Age</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Live Standings -->
+                    <section class="live-standings">
+                        <h2>Live Standings</h2>
+                        <div class="standings-list" id="liveStandings">
+                            <!-- Live standings will be populated here -->
+                        </div>
+                    </section>
+
+                    <!-- Race Controls -->
+                    <section class="race-controls">
+                        <h2>Race Controls</h2>
+                        <div class="control-buttons">
+                            <button id="pauseBtn" class="control-btn">⏸️ Pause</button>
+                            <button id="resumeBtn" class="control-btn">▶️ Resume</button>
+                            <button id="speedUpBtn" class="control-btn">⏩ Speed Up</button>
+                            <button id="resetBtn" class="control-btn">🔄 Reset</button>
+                        </div>
+                        <div class="simulation-speed">
+                            <label>Simulation Speed: <span id="speedValue">1x</span></label>
+                            <input type="range" id="simSpeed" min="1" max="10" value="1" class="slider">
+                        </div>
+                    </section>
+
+                    <!-- Race Events -->
+                    <section class="race-events">
+                        <h2>Race Events & Pit Stops</h2>
+                        <div class="events-list" id="raceEvents">
+                            <!-- Race events will be populated here -->
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Telemetry Tab -->
+            <div id="telemetry" class="tab-panel">
+                <div class="telemetry-grid">
+                    <div class="telemetry-card">
+                        <h3>Speed Profile</h3>
+                        <canvas id="speedChart"></canvas>
+                    </div>
+                    <div class="telemetry-card">
+                        <h3>Brake Pressure</h3>
+                        <canvas id="brakeChart"></canvas>
+                    </div>
+                    <div class="telemetry-card">
+                        <h3>Tire Temperatures</h3>
+                        <canvas id="tireChart"></canvas>
+                    </div>
+                    <div class="telemetry-card">
+                        <h3>Throttle Position</h3>
+                        <canvas id="throttleChart"></canvas>
+                    </div>
+                    <div class="telemetry-card">
+                        <h3>Engine RPM</h3>
+                        <canvas id="rpmChart"></canvas>
+                    </div>
+                    <div class="telemetry-card">
+                        <h3>G-Force</h3>
+                        <canvas id="gForceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Tab -->
+            <div id="results" class="tab-panel">
+                <div class="results-layout">
+                    <section class="race-classification">
+                        <h2>Final Race Classification</h2>
+                        <div class="classification-table" id="classificationTable">
+                            <!-- Results will be populated here -->
+                        </div>
+                    </section>
+
+                    <section class="strategy-analysis">
+                        <h2>Strategy Analysis</h2>
+                        <div class="analysis-grid">
+                            <div class="analysis-card">
+                                <h3>Your Performance</h3>
+                                <div id="userPerformance">
+                                    <!-- User performance data -->
+                                </div>
+                            </div>
+                            <div class="analysis-card">
+                                <h3>Optimal Strategy</h3>
+                                <div id="optimalStrategy">
+                                    <!-- Optimal strategy data -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="analysis-card" style="grid-column: 1 / -1; margin-top: 1rem;">
+                            <div id="pitStopAnalysis">
+                                <!-- Pit stop analysis will be populated here -->
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="race-summary">
+                        <h2>Race Summary</h2>
+                        <div id="raceSummary">
+                            <!-- Race summary will be populated here -->
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="analytics" class="tab-panel">
+                <div class="analytics-grid">
+                    <div class="analytics-card">
+                        <h3>Lap Time Analysis</h3>
+                        <canvas id="lapTimeChart"></canvas>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>Position Changes</h3>
+                        <canvas id="positionChart"></canvas>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>Tire Performance</h3>
+                        <canvas id="tirePerformanceChart"></canvas>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>Strategy Comparison</h3>
+                        <canvas id="strategyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- About Me Tab -->
+            <div id="about" class="tab-panel">
+                <div class="about-container">
+                    <div class="about-header">
+                        <h1 class="about-title">About the Developer</h1>
+                    </div>
+                    
+                    <div class="about-content">
+                        <div class="profile-section">
+                            <h2 class="profile-name">Aryan Santosh Patil</h2>
+                            <p class="profile-title">Data Science Graduate Student</p>
+                            <p class="profile-institution">Rochester Institute of Technology</p>
+                            <p class="profile-description">
+                                Motorsport enthusiast and ML fanboy with a passion for AI - love working on data and getting creative with technology solutions. Currently pursuing advanced studies in Data Science with a focus on machine learning applications and statistical modeling.
+                            </p>
+                        </div>
+                        
+                        <div class="social-links">
+                            <a href="https://github.com/AryanPatill" target="_blank" class="social-link">
+                                <span class="social-icon">🐙</span>
+                                <span>GitHub</span>
+                            </a>
+                            <a href="https://www.linkedin.com/in/aryanpatil18" target="_blank" class="social-link">
+                                <span class="social-icon">💼</span>
+                                <span>LinkedIn</span>
+                            </a>
+                        </div>
+                        
+                        <div class="project-highlight">
+                            <h4>🏎️ About This Project</h4>
+                            <p>
+                                This F1 Race Strategy Simulator combines my passion for Formula 1 racing with advanced data science techniques. 
+                                Built using modern web technologies and real-time data visualization, it demonstrates complex strategic decision-making, 
+                                statistical analysis, and machine learning concepts in an engaging motorsports context. The simulator features 
+                                authentic F1 data, realistic race progression algorithms, and comprehensive telemetry analysis - perfect for 
+                                showcasing data science skills in a creative and interactive way.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h2>Preparing Race Simulation...</h2>
+            <p id="loadingText">Initializing systems...</p>
+        </div>
+    </div>
+
+    <script src="script-fixed.js"></script>
+</body>
+</html>
